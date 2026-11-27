@@ -46,6 +46,7 @@ function editEventForm() {
       commentsAfterEndCheckbox: window.eventData.usersCanCommentAfterEnd,
       joinCheckbox: window.eventData.usersCanAttend,
       maxAttendees: window.eventData.maxAttendees,
+      maxPlusOnes: window.eventData.maxPlusOnes ?? "",
       approveRegistrationsCheckbox: window.eventData.approveRegistrations,
     },
     ...customQuestionsForm(window.eventData.customQuestions),

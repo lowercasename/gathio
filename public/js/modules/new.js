@@ -50,6 +50,7 @@ function newEventForm() {
       commentsAfterEndCheckbox: false,
       joinCheckbox: false,
       maxAttendees: "",
+      maxPlusOnes: "",
       approveRegistrationsCheckbox: false,
     },
     ...customQuestionsForm([]),

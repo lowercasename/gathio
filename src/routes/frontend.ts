@@ -550,6 +550,11 @@ router.get("/:eventID", async (req: Request, res: Response) => {
         noMoreSpots = true;
       }
     }
+    const partySizeLimit =
+      event.maxPlusOnes !== null && event.maxPlusOnes !== undefined
+        ? event.maxPlusOnes + 1
+        : undefined;
+    const allowsPlusOnes = event.maxPlusOnes !== 0;
     const metadata = {
       title: event.name,
       description: (
@@ -599,6 +604,8 @@ router.get("/:eventID", async (req: Request, res: Response) => {
         numberOfHiddenAttendees,
         spotsRemaining: spotsRemaining,
         noMoreSpots: noMoreSpots,
+        partySizeLimit,
+        allowsPlusOnes,
         eventStartISO: eventStartISO,
         eventEndISO: eventEndISO,
         parsedLocation: parsedLocation,
@@ -646,6 +653,7 @@ router.get("/:eventID", async (req: Request, res: Response) => {
           usersCanComment: event.usersCanComment,
           usersCanCommentAfterEnd: commentsAllowedAfterEnd(event),
           maxAttendees: event.maxAttendees,
+          maxPlusOnes: event.maxPlusOnes,
           approveRegistrations: event.approveRegistrations || false,
           startISO: eventStartISO,
           endISO: eventEndISO,
