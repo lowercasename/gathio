@@ -504,7 +504,9 @@ router.get("/:eventID", async (req: Request, res: Response) => {
           const isPending = approveRegistrations && !a.approved;
 
           return {
-            id,
+            // The attendee _id doubles as the secret one-click unattend token,
+            // so it is only exposed to the host
+            id: editingEnabled ? id : "",
             name: displayName,
             avatarLetter: a.name.charAt(0).toUpperCase(),
             avatarColor: stringToColor(a.name),
