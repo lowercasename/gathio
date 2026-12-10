@@ -15,7 +15,7 @@
 </div>
 
 <div class="alert alert-info mb-4 text-center" role="alert">
-  <i class="fas fa-exclamation-circle"></i> {{{t "views.newevent.visiblealert" }}}
+  <i class="fas fa-exclamation-circle"></i> {{th "views.newevent.visiblealert" }}
 </div>
 
 <div id="newEventFormContainer" x-show="currentTab === 'event'" style="display: none">
@@ -53,7 +53,7 @@
 <div id="newEventGroupFormContainer" x-show="currentTab === 'group'" style="display: none">
   <h4 class="mb-2">{{t "views.newevent.newgroup" }}</h4>
   <p class="text-muted">{{t "views.newevent.groupdesc" }}</p>
-  <p class="text-muted">{{{t "views.newevent.groupattention" }}}</p>
+  <p class="text-muted">{{th "views.newevent.groupattention" }}</p>
   <form id="newEventGroupForm" enctype="multipart/form-data" x-data="newEventGroupForm()" @submit.prevent="submitForm">
     {{> eventGroupForm }}
     <div class="form-group row">

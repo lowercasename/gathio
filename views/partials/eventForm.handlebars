@@ -33,7 +33,7 @@
   <label for="eventDescription" >{{t "views.partials.eventform.eventdescription" }}</label>
   <div class="form-group ">
     <textarea class="form-control expand" id="eventDescription" name="eventDescription" placeholder="{{t "views.event.editlater" }}" x-model="data.eventDescription" ></textarea>
-    <small class="form-text">{{{t "views.partials.mdsupport" }}}</small>
+    <small class="form-text">{{th "views.partials.mdsupport" }}</small>
   </div>
 </div>
 <div class="form-group">
@@ -236,7 +236,7 @@
       <p><i class="fas fa-exclamation-triangle"></i> {{t "views.partials.fixerrors" }}</p>
       <ul>
         <template x-for="error in errors">
-          <li x-html="error.message"></li>
+          <li x-text="error.message"></li>
         </template>
       </ul>
     </div>

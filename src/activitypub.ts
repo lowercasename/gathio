@@ -14,6 +14,8 @@ const isFederated = config.general.is_federated;
 import Event, { type IFollower } from "./models/Event.js";
 import { notifyHostOfNewAttendee } from "./lib/email.js";
 import { generateEditToken } from "./util/generator.js";
+import { markdownToSanitizedHTML } from "./util/markdown.js";
+import { escapeHTML, safeUrl, sanitizeHTML } from "./util/sanitize.js";
 import {
   handlePollResponse,
   activityPubContentType,
@@ -81,7 +83,7 @@ export function createActivityPubActor(
     },
   };
   if (location) {
-    actor.summary += `<p>Location: ${location}.</p>`;
+    actor.summary += `<p>Location: ${escapeHTML(location)}.</p>`;
   }
   if (startUTC && timezone) {
     const displayStart = moment
@@ -124,7 +126,7 @@ export function createActivityPubEvent(
     type: "Event",
     startTime: moment.tz(startUTC, timezone).format(),
     endTime: moment.tz(endUTC, timezone).format(),
-    content: description,
+    content: markdownToSanitizedHTML(description),
     location: location,
   };
   return JSON.stringify(eventObject);
@@ -161,7 +163,7 @@ export function updateActivityPubEvent(
     type: "Event",
     startTime: moment.tz(startUTC, timezone).format(),
     endTime: moment.tz(endUTC, timezone).format(),
-    content: description,
+    content: markdownToSanitizedHTML(description),
     location: location,
   };
   return JSON.stringify(eventObject);
@@ -181,7 +183,7 @@ export function updateActivityPubActor(
   actor.summary = `<p>${description}</p>`;
   actor.name = name;
   if (location) {
-    actor.summary += `<p>Location: ${location}.</p>`;
+    actor.summary += `<p>Location: ${escapeHTML(location)}.</p>`;
   }
   if (startUTC && timezone) {
     const displayStart = moment
@@ -368,6 +370,9 @@ export async function broadcastCreateMessage(
   followers: IFollower[],
   eventID: string,
 ): Promise<void> {
+  if (typeof apObject.content === "string") {
+    apObject.content = sanitizeHTML(apObject.content);
+  }
   await broadcastToFollowers(followers, eventID, (actorId, guid) => ({
     "@context": activityContext,
     id: `https://${domain}/${eventID}/m/${guid}`,
@@ -438,7 +443,8 @@ export async function sendDirectMessage(
   apObject.attributedTo = `https://${domain}/${eventID}`;
   apObject.to = actorId;
   apObject.id = `https://${domain}/${eventID}/m/${guidObject}`;
-  apObject.content = decodeURI(apObject.content as string);
+  // Sanitize after decoding, or percent-encoded markup would slip through
+  apObject.content = sanitizeHTML(decodeURI(apObject.content as string));
 
   const createMessage = {
     "@context": activityContext,
@@ -582,7 +588,7 @@ async function _handleFollow(req: Request, res: Response) {
       "@context": "https://www.w3.org/ns/activitystreams",
       name: `RSVP to ${event.name}`,
       type: "Question",
-      content: `<span class="h-card"><a href="${req.body.actor}" class="u-url mention">@<span>${name}</span></a></span> Will you attend ${event.name}?`,
+      content: `<span class="h-card"><a href="${escapeHTML(req.body.actor)}" class="u-url mention">@<span>${escapeHTML(name)}</span></a></span> Will you attend ${escapeHTML(event.name)}?`,
       oneOf: [
         {
           type: "Note",
@@ -706,7 +712,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `RSVP to ${event.name}`,
             type: "Note",
-            content: `<span class="h-card"><a href="${newAttendee.id}" class="u-url mention">@<span>${newAttendee.name}</span></a></span> Thanks for RSVPing to ${event.name}! Your attendance is pending approval from the host. You'll receive a message here once you've been approved.`,
+            content: `<span class="h-card"><a href="${escapeHTML(newAttendee.id)}" class="u-url mention">@<span>${escapeHTML(newAttendee.name)}</span></a></span> Thanks for RSVPing to ${escapeHTML(event.name)}! Your attendance is pending approval from the host. You'll receive a message here once you've been approved.`,
             tag: [
               {
                 type: "Mention",
@@ -721,7 +727,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `RSVP to ${event.name}`,
             type: "Note",
-            content: `<span class="h-card"><a href="${newAttendee.id}" class="u-url mention">@<span>${newAttendee.name}</span></a></span> Thanks for RSVPing! You can remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}</a>`,
+            content: `<span class="h-card"><a href="${escapeHTML(newAttendee.id)}" class="u-url mention">@<span>${escapeHTML(newAttendee.name)}</span></a></span> Thanks for RSVPing! You can remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}</a>`,
             tag: [
               {
                 type: "Mention",
@@ -919,7 +925,8 @@ async function _handleCreateNoteComment(req: Request, res: Response) {
     const newComment = {
       id: commentID,
       actorId: req.body.actor,
-      activityId: req.body.object.id,
+      // Rendered as a link on the event page, so only keep http(s) URLs
+      activityId: safeUrl(req.body.object.id),
       author: name,
       content,
       timestamp: moment().toDate(),

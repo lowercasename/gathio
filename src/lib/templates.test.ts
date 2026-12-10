@@ -20,3 +20,10 @@ for (const filename of findTemplates("views")) {
     );
   });
 }
+
+for (const filename of findTemplates("views")) {
+  test(`${filename} does not output translations unescaped`, () => {
+    // {{{t ...}}} would emit interpolated user content raw: use {{th ...}}
+    assert.doesNotMatch(readFileSync(filename, "utf8"), /\{\{\{\s*tn?\s/);
+  });
+}

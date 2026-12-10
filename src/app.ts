@@ -20,6 +20,7 @@ import group from "./routes/group.js";
 import staticPages from "./routes/static.js";
 import magicLink from "./routes/magicLink.js";
 import { getI18nHelpers } from "./helpers.js";
+import { jsonForScript, safeUrl } from "./util/sanitize.js";
 import moment from "moment";
 import { EmailService } from "./lib/email.js";
 import getConfig from "./lib/config.js";
@@ -121,9 +122,12 @@ async function initializeApp() {
         const translation = i18next.t(key, { count: count });
         return translation;
       },
+      // Output is embedded in inline <script> blocks, so it must not be able
+      // to close them: see jsonForScript.
       json: function (context: object) {
-        return JSON.stringify(context);
+        return jsonForScript(context);
       },
+      safeUrl,
       firstLetter: function (name: string) {
         // Get the first letter of a name for avatar display
         return name ? name.charAt(0).toUpperCase() : "?";

@@ -3,13 +3,15 @@ $(document).ready(function () {
     var file = $("#icsImportControl")[0].files[0].name;
     $("#icsImportControl")
       .next("label")
-      .html('<i class="far fa-file-alt"></i> ' + file);
+      .html('<i class="far fa-file-alt"></i> ')
+      .append(document.createTextNode(file));
   }
   $("#icsImportControl").change(function () {
     var file = $("#icsImportControl")[0].files[0].name;
     $(this)
       .next("label")
-      .html('<i class="far fa-file-alt"></i> ' + file);
+      .html('<i class="far fa-file-alt"></i> ')
+      .append(document.createTextNode(file));
   });
 
   $.uploadPreview({

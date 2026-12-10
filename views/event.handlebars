@@ -61,7 +61,7 @@
             <span class="fa-li">
               <i class="fas fa-fw fa-user-circle"></i>
             </span>
-            <span class="text-muted">{{{t "views.event.hostedby" }}}
+            <span class="text-muted">{{th "views.event.hostedby" }}
           </li>
         {{/if}}
         {{#if eventData.eventGroup}}
@@ -69,7 +69,7 @@
             <span class="fa-li">
               <i class="fas fa-fw fa-calendar-alt"></i>
             </span>
-            <span class="text-muted">{{{t "views.event.partof" }}}</span>
+            <span class="text-muted">{{th "views.event.partof" }}</span>
           </li>
         {{/if}}
         {{#if eventData.url}}
@@ -77,7 +77,7 @@
             <span class="fa-li">
               <i class="fas fa-fw fa-link"></i>
             </span>
-            <a href="{{eventData.url}}">
+            <a href="{{safeUrl eventData.url}}">
               {{eventData.url}}
             </a>
           </li>
@@ -140,8 +140,8 @@
     <span aria-hidden="true">&times;</span>
   </button>
   <p>{{t "views.event.welcome" }}</p>
-  <p>{{{t "views.event.attention" }}}</p>
-  <p>{{{t "views.event.share" }}}</p>
+  <p>{{th "views.event.attention" }}</p>
+  <p>{{th "views.event.share" }}</p>
 </div>
 {{/if}}
 <div class="card mb-4" id="eventDescription">
@@ -307,7 +307,7 @@
       {{/if}}
       <div class="form-group">
         <label for="removalPassword">{{t "views.event.removepswd" }}</label>
-        <p class="form-text small">{{{t "views.event.removepswddesc" }}}</p>
+        <p class="form-text small">{{th "views.event.removepswddesc" }}</p>
         <input type="text" class="form-control" readonly id="removalPassword"
         name="removalPassword">
       </div>
@@ -325,7 +325,7 @@
   <div class="modal-dialog" role="document">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="unattendModalLabel">{{{t "views.event.removemyselfdesc" }}}</h5>
+        <h5 class="modal-title" id="unattendModalLabel">{{th "views.event.removemyselfdesc" }}</h5>
         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
@@ -353,7 +353,7 @@
     <div class="modal-dialog" role="document">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title" id="removeAttendeeModalLabel">{{{t "views.event.removeattendeedesc" }}}</h5>
+          <h5 class="modal-title" id="removeAttendeeModalLabel">{{th "views.event.removeattendeedesc" }}</h5>
           <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
@@ -403,7 +403,7 @@
           <div class="row commentContainer">
             <div class="col-lg commentText">
               {{#if this.actorId}}
-                <p class="mb-0"><a href="{{this.actorId}}"><strong>{{this.author}}</strong></a> <a href="{{this.activityId}}"><small class="commentTimestamp text-muted">{{this.timestamp}}</small></a></p>
+                <p class="mb-0"><a href="{{safeUrl this.actorId}}"><strong>{{this.author}}</strong></a> <a href="{{safeUrl this.activityId}}"><small class="commentTimestamp text-muted">{{this.timestamp}}</small></a></p>
               {{else}}
                 <p class="mb-0"><strong>{{this.author}}</strong> <small class="commentTimestamp text-muted">{{this.timestamp}}</small></p>
               {{/if}}
@@ -562,7 +562,7 @@ window.eventData = {{{ json jsonData }}};
     var attendeeName = listItem.data('attendee-name');
     var attendeeID = listItem.data('attendee-id');
     var modal = $(this);
-    modal.find('.modal-title').text('Remove ' + attendeeName + ' from {{eventData.name}}');
+    modal.find('.modal-title').text('Remove ' + attendeeName + ' from ' + window.eventData.name);
     modal.data('attendee-id', attendeeID);
   });
 
@@ -652,7 +652,7 @@ window.eventData = {{{ json jsonData }}};
         const secretLink = window.location.origin + window.location.pathname + '?p=' + urlParams.get('p');
         $('#rsvpSecretLink').val(secretLink);
         $('#rsvpSuccessModalLabel').text("{{t 'views.event.rsvppending' }}");
-        $('#rsvpModalDescription').text("{{{t 'views.event.rsvppendingdesc' }}}");
+        $('#rsvpModalDescription').text("{{th 'views.event.rsvppendingdesc' }}");
 
         $('#rsvpSuccessModal').modal('show');
         new ClipboardJS('#copyRsvpLink', {

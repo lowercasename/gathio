@@ -7,6 +7,7 @@ import Event, {
 } from "../models/Event.js";
 import { sendDirectMessage } from "../activitypub.js";
 import { addToLog } from "../helpers.js";
+import { escapeHTML } from "../util/sanitize.js";
 import { generateEditToken, hashString } from "../util/generator.js";
 import {
   customQuestionsPromptResponse,
@@ -228,7 +229,7 @@ export const handlePollResponse = async (req: Request, res: Response) => {
             "@context": "https://www.w3.org/ns/activitystreams",
             type: "Note" as const,
             name: `RSVP to ${event.name}`,
-            content: `<span class="h-card"><a href="${attributedTo}" class="u-url mention">@<span>${attributedTo}</span></a></span> Sorry, ${event.name} is now at capacity and we couldn't add you to the list. You can check the event page at <a href="https://${domain}/${eventID}">https://${domain}/${eventID}</a> for updates.`,
+            content: `<span class="h-card"><a href="${escapeHTML(attributedTo)}" class="u-url mention">@<span>${escapeHTML(attributedTo)}</span></a></span> Sorry, ${escapeHTML(event.name)} is now at capacity and we couldn't add you to the list. You can check the event page at <a href="https://${domain}/${eventID}">https://${domain}/${eventID}</a> for updates.`,
             tag: [
               {
                 type: "Mention",
@@ -280,7 +281,7 @@ export const handlePollResponse = async (req: Request, res: Response) => {
           "@context": "https://www.w3.org/ns/activitystreams",
           name: `RSVP to ${event.name}`,
           type: "Note",
-          content: `<span class="h-card"><a href="${newAttendee.id}" class="u-url mention">@<span>${newAttendee.name}</span></a></span> Thanks for RSVPing to ${event.name}! Your attendance is pending approval from the host. You'll receive a message here once you've been approved.`,
+          content: `<span class="h-card"><a href="${escapeHTML(newAttendee.id)}" class="u-url mention">@<span>${escapeHTML(newAttendee.name)}</span></a></span> Thanks for RSVPing to ${escapeHTML(event.name)}! Your attendance is pending approval from the host. You'll receive a message here once you've been approved.`,
           tag: [
             {
               type: "Mention",

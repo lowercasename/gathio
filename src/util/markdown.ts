@@ -1,6 +1,5 @@
 import { marked } from "marked";
-import { JSDOM } from "jsdom";
-import DOMPurify from "dompurify";
+import { sanitizeHTML } from "./sanitize.js";
 
 // &#63; to ? helper
 function htmlEscapeToText(text: string) {
@@ -47,8 +46,5 @@ export const renderPlain = () => {
 
 export const markdownToSanitizedHTML = (markdown: string) => {
   const html = marked.parse(markdown) as string;
-  const window = new JSDOM("").window;
-  const purify = DOMPurify(window);
-  const clean = purify.sanitize(html);
-  return clean;
+  return sanitizeHTML(html);
 };
