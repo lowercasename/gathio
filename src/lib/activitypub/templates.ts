@@ -3,8 +3,7 @@ import getConfig from "../config.js";
 import { escapeHTML } from "../../util/sanitize.js";
 const config = getConfig();
 
-// The "@name" link that opens a message addressed to a fediverse actor. Both
-// values come from remote servers, so they are escaped here, in one place.
+// The "@name" link that opens a message addressed to a fediverse actor
 export const mentionHTML = (actorId: unknown, name: unknown) =>
   `<span class="h-card"><a href="${escapeHTML(actorId)}" class="u-url mention">@<span>${escapeHTML(name)}</span></a></span>`;
 

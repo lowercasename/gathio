@@ -15,9 +15,7 @@ export const sanitizeHTML = (html: string): string => purify.sanitize(html);
 export const escapeHTML = (text: unknown): string =>
   handlebars.escapeExpression(text == null ? "" : String(text));
 
-// Serializes data for an inline <script> block. HTML sanitization is the wrong
-// tool there: the values must round-trip unchanged, but "</script>" and
-// friends must not be able to end the block.
+// Serializes data for an inline <script> block.
 export const jsonForScript = (data: unknown): string =>
   serialize(data, { isJSON: true });
 
