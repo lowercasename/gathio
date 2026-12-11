@@ -124,9 +124,7 @@ async function initializeApp() {
       },
       // Output is embedded in inline <script> blocks, so it must not be able
       // to close them: see jsonForScript.
-      json: function (context: object) {
-        return jsonForScript(context);
-      },
+      json: jsonForScript,
       safeUrl,
       firstLetter: function (name: string) {
         // Get the first letter of a name for avatar display

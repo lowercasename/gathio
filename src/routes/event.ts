@@ -30,7 +30,8 @@ import {
 import crypto from "node:crypto";
 import { parseEventFromIcs } from "../lib/importIcs.js";
 import { markdownToSanitizedHTML } from "../util/markdown.js";
-import { escapeHTML, sanitizeHTML } from "../util/sanitize.js";
+import { escapeHTML } from "../util/sanitize.js";
+import { mentionHTML } from "../lib/activitypub/templates.js";
 import { checkMagicLink, getConfigMiddleware } from "../lib/middleware.js";
 import { frontendConfig, getConfig } from "../lib/config.js";
 import { getCustomQuestionsForDisplay } from "../lib/event.js";
@@ -419,7 +420,7 @@ router.put(
         activityPubActor: event.activityPubActor
           ? updateActivityPubActor(
               JSON.parse(event.activityPubActor),
-              eventData.eventDescription,
+              markdownToSanitizedHTML(eventData.eventDescription),
               eventData.eventName,
               // Don't store location in ActivityPub data if approval is required
               eventData.approveRegistrationsBoolean && eventData.joinBoolean
@@ -493,7 +494,7 @@ router.put(
         diffText +=
           `<li>` +
           i18next.t("routes.event.timezonechanged", {
-            timezone: escapeHTML(updatedEvent.timezone),
+            timezone: updatedEvent.timezone,
           }) +
           `</li>`;
       }
@@ -502,8 +503,6 @@ router.put(
           `<li>` + i18next.t("routes.event.descriptionchanged") + `</li>`;
       }
       diffText += `</ul>`;
-      // diffText is sent as HTML in emails and ActivityPub messages
-      diffText = sanitizeHTML(diffText);
       const updatedEventObject = await Event.findOneAndUpdate(
         { id: req.params.eventID },
         updatedEvent,
@@ -573,7 +572,7 @@ router.put(
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `RSVP to ${event.name}`,
             type: "Note",
-            content: `<span class="h-card"><a href="${escapeHTML(attendee.id)}" class="u-url mention">@<span>${escapeHTML(attendee.name)}</span></a></span> ${diffText} See here: <a href="https://${res.locals.config?.general.domain}/${req.params.eventID}">https://${res.locals.config?.general.domain}/${req.params.eventID}</a>`,
+            content: `${mentionHTML(attendee.id, attendee.name)} ${diffText} See here: <a href="https://${res.locals.config?.general.domain}/${req.params.eventID}">https://${res.locals.config?.general.domain}/${req.params.eventID}</a>`,
             tag: [
               {
                 type: "Mention",
@@ -1068,7 +1067,7 @@ router.patch(
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `Approved for ${event.name}`,
             type: "Note",
-            content: `<span class="h-card"><a href="${escapeHTML(attendee.id)}" class="u-url mention">@<span>${escapeHTML(attendee.name)}</span></a></span> You've been approved to attend ${escapeHTML(event.name)}! You can view the event here: <a href="https://${res.locals.config?.general.domain}/${req.params.eventID}">https://${res.locals.config?.general.domain}/${req.params.eventID}</a>. To remove yourself from the RSVP list, click <a href="${unattendLink}">here</a>.`,
+            content: `${mentionHTML(attendee.id, attendee.name)} You've been approved to attend ${escapeHTML(event.name)}! You can view the event here: <a href="https://${res.locals.config?.general.domain}/${req.params.eventID}">https://${res.locals.config?.general.domain}/${req.params.eventID}</a>. To remove yourself from the RSVP list, click <a href="${unattendLink}">here</a>.`,
             tag: [
               {
                 type: "Mention",

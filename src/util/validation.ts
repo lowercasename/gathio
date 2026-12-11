@@ -7,6 +7,7 @@ import {
   maxCustomQuestionPromptLength,
 } from "../models/Event.js";
 import { generateEventID } from "./generator.js";
+import { isHttpUrl } from "./sanitize.js";
 
 type Error = {
   message?: string;
@@ -88,20 +89,6 @@ const validateEmail = (email: string) => {
   }
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return re.test(email);
-};
-
-// From https://stackoverflow.com/a/43467144
-const validateUrl = (url: string) => {
-  if (!url) {
-    return false;
-  }
-  let validUrl;
-  try {
-    validUrl = new URL(url);
-  } catch {
-    return false;
-  }
-  return validUrl.protocol === "http:" || validUrl.protocol === "https:";
 };
 
 export const validateEventTime = (
@@ -316,7 +303,12 @@ export const validateEventData = (
       message: timeValidation.message,
     });
   }
-  if (!validatedData.timezone) {
+  // The timezone is shown as-is in pages, emails and federated messages, so
+  // only accept a zone we know.
+  if (
+    typeof validatedData.timezone !== "string" ||
+    !moment.tz.zone(validatedData.timezone)
+  ) {
     errors.push({
       message: i18next.t("util.validation.eventdata.timezone"),
       field: "timezone",
@@ -365,7 +357,7 @@ export const validateEventData = (
     }
   }
   if (validatedData.eventURL) {
-    if (!validateUrl(validatedData.eventURL)) {
+    if (!isHttpUrl(validatedData.eventURL)) {
       errors.push({
         message: i18next.t("util.validation.eventdata.eventurl"),
         field: "eventURL",
@@ -404,7 +396,7 @@ export const validateGroupData = (
     }
   }
   if (groupData.eventGroupURL) {
-    if (!validateUrl(groupData.eventGroupURL)) {
+    if (!isHttpUrl(groupData.eventGroupURL)) {
       errors.push({
         message: i18next.t("util.validation.groupdata.eventgroupurl"),
         field: "eventGroupURL",

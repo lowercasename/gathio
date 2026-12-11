@@ -16,6 +16,7 @@ import { notifyHostOfNewAttendee } from "./lib/email.js";
 import { generateEditToken } from "./util/generator.js";
 import { markdownToSanitizedHTML } from "./util/markdown.js";
 import { escapeHTML, safeUrl, sanitizeHTML } from "./util/sanitize.js";
+import { mentionHTML } from "./lib/activitypub/templates.js";
 import {
   handlePollResponse,
   activityPubContentType,
@@ -370,9 +371,6 @@ export async function broadcastCreateMessage(
   followers: IFollower[],
   eventID: string,
 ): Promise<void> {
-  if (typeof apObject.content === "string") {
-    apObject.content = sanitizeHTML(apObject.content);
-  }
   await broadcastToFollowers(followers, eventID, (actorId, guid) => ({
     "@context": activityContext,
     id: `https://${domain}/${eventID}/m/${guid}`,
@@ -588,7 +586,7 @@ async function _handleFollow(req: Request, res: Response) {
       "@context": "https://www.w3.org/ns/activitystreams",
       name: `RSVP to ${event.name}`,
       type: "Question",
-      content: `<span class="h-card"><a href="${escapeHTML(req.body.actor)}" class="u-url mention">@<span>${escapeHTML(name)}</span></a></span> Will you attend ${escapeHTML(event.name)}?`,
+      content: `${mentionHTML(req.body.actor, name)} Will you attend ${escapeHTML(event.name)}?`,
       oneOf: [
         {
           type: "Note",
@@ -712,7 +710,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `RSVP to ${event.name}`,
             type: "Note",
-            content: `<span class="h-card"><a href="${escapeHTML(newAttendee.id)}" class="u-url mention">@<span>${escapeHTML(newAttendee.name)}</span></a></span> Thanks for RSVPing to ${escapeHTML(event.name)}! Your attendance is pending approval from the host. You'll receive a message here once you've been approved.`,
+            content: `${mentionHTML(newAttendee.id, newAttendee.name)} Thanks for RSVPing to ${escapeHTML(event.name)}! Your attendance is pending approval from the host. You'll receive a message here once you've been approved.`,
             tag: [
               {
                 type: "Mention",
@@ -727,7 +725,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `RSVP to ${event.name}`,
             type: "Note",
-            content: `<span class="h-card"><a href="${escapeHTML(newAttendee.id)}" class="u-url mention">@<span>${escapeHTML(newAttendee.name)}</span></a></span> Thanks for RSVPing! You can remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}</a>`,
+            content: `${mentionHTML(newAttendee.id, newAttendee.name)} Thanks for RSVPing! You can remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}</a>`,
             tag: [
               {
                 type: "Mention",
@@ -976,7 +974,10 @@ async function _handleCreateNoteComment(req: Request, res: Response) {
           " failed with error: " +
           err,
       );
-      return res.status(500).send(`Database error, please try again :(${err}`);
+      return res
+        .status(500)
+        .type("text")
+        .send(`Database error, please try again :(${err}`);
     }
   } catch (err) {
     addToLog(

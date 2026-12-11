@@ -76,8 +76,7 @@ export function exportIcal(
 
 interface I18nHelpers {
   t: (key: string) => string;
-  th: (key: string) => handlebars.SafeString;
-  tn: (key: string) => string;
+  tHtml: (key: string) => handlebars.SafeString;
 }
 
 const translationTemplates = new Map<string, HandlebarsTemplateDelegate>();
@@ -115,11 +114,8 @@ export function getI18nHelpers(): I18nHelpers {
     },
     // Translation whose locale string contains HTML. The markup from the
     // locale file is kept and interpolated values are escaped.
-    th: function (key: string) {
+    tHtml: function (key: string) {
       return new handlebars.SafeString(renderTranslation(key, this, true));
-    },
-    tn: function (key: string) {
-      return renderTranslation(key, this, false);
     },
   };
 }

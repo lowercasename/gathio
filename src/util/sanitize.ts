@@ -21,14 +21,16 @@ export const escapeHTML = (text: unknown): string =>
 export const jsonForScript = (data: unknown): string =>
   serialize(data, { isJSON: true });
 
-// Returns the URL only if it is http(s), so stored or federated values such
-// as "javascript:..." can never become a clickable link.
-export const safeUrl = (url: unknown): string => {
-  if (typeof url !== "string") return "";
+export const isHttpUrl = (url: unknown): url is string => {
+  if (typeof url !== "string") return false;
   try {
     const { protocol } = new URL(url);
-    return protocol === "http:" || protocol === "https:" ? url : "";
+    return protocol === "http:" || protocol === "https:";
   } catch {
-    return "";
+    return false;
   }
 };
+
+// Returns the URL only if it is http(s), so stored or federated values such
+// as "javascript:..." can never become a clickable link.
+export const safeUrl = (url: unknown): string => (isHttpUrl(url) ? url : "");
