@@ -689,7 +689,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
         id: actor,
         number: 1,
         approved: !requiresApproval,
-        // Used (hashed) to authenticate the custom questions answer link
+        // Used (hashed) to authenticate the unattend and answer links
         removalPassword: generateEditToken(),
       };
       event.attendees?.push(

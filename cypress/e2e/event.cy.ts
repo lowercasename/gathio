@@ -405,8 +405,10 @@ describe("Events", () => {
     cy.get("#attendeeNumber").focus();
     cy.get("#attendeeNumber").clear();
     cy.get("#attendeeNumber").type("2");
+    // The field is filled by a request made when the modal opens
     cy.get("#removalPassword")
       .invoke("val")
+      .should("not.be.empty")
       .then((removalPassword) => {
         cy.wrap(removalPassword).as("removalPassword");
         cy.log(this.removalPassword);
@@ -447,7 +449,9 @@ describe("Events", () => {
         cy.request(`/oneclickunattendevent/${this.eventID}/${attendeeID}`);
       });
 
-    // Other visitors don't get the id, and the attendee is still there
+    // Other visitors don't get the id, and the attendee is still there.
+    // Forget the stored edit token first, or the page reloads as the host.
+    cy.clearAllLocalStorage();
     cy.visit(`/${this.eventID}`);
     cy.get('[data-attendee-name="Test Attendee"]').should(
       "have.attr",
