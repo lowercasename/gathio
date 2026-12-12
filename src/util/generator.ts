@@ -8,18 +8,15 @@ const nanoid = customAlphabet(
   21,
 );
 
-const generateAlphanumericString = (length: number) => {
-  return Array(length)
-    .fill(0)
-    .map(() => Math.random().toString(36).charAt(2))
-    .join("");
-};
+// Tokens are credentials: an edit token alone authorises changing an event.
+// nanoid draws from the crypto random source, unlike Math.random().
+const token = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyz", 32);
 
 export const generateEventID = () => nanoid();
 
-export const generateEditToken = () => generateAlphanumericString(32);
+export const generateEditToken = () => token();
 
-export const generateMagicLinkToken = () => generateAlphanumericString(32);
+export const generateMagicLinkToken = () => token();
 
 export const generateRSAKeypair = () => {
   return crypto.generateKeyPairSync("rsa", {
