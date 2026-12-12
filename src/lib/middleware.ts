@@ -13,7 +13,8 @@ export const checkMagicLink = async (
     // No creator email addresses are configured, so skip the magic link check
     return next();
   }
-  if (!req.body.magicLinkToken) {
+  // Both values go into a database query, so they must be plain strings
+  if (typeof req.body.magicLinkToken !== "string" || !req.body.magicLinkToken) {
     return res.status(400).json({
       errors: [
         {
@@ -22,7 +23,7 @@ export const checkMagicLink = async (
       ],
     });
   }
-  if (!req.body.creatorEmail) {
+  if (typeof req.body.creatorEmail !== "string" || !req.body.creatorEmail) {
     return res.status(400).json({
       errors: [
         {

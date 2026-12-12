@@ -16,6 +16,20 @@ describe("Groups", () => {
     cy.get("#eventGroupEditToken").should("contain.text", this.editToken);
   });
 
+  it("only verifies the group's real edit token", function () {
+    const verify = (editToken: unknown) =>
+      cy.request({
+        method: "POST",
+        url: `/verifytoken/group/${this.groupID}`,
+        body: { editToken },
+        failOnStatusCode: false,
+      });
+    verify(this.editToken).its("status").should("eq", 200);
+    verify("wrong").its("status").should("eq", 404);
+    // An object must not be read as a database query operator
+    verify({ $ne: "" }).its("status").should("eq", 404);
+  });
+
   it("edits a group", function () {
     cy.get("#editGroup").click();
 

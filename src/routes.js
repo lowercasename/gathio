@@ -146,6 +146,8 @@ schedule.scheduleJob("59 23 * * *", async function (_fireDate) {
 
 // BACKEND ROUTES
 router.post("/verifytoken/event/:eventID", async (req, res) => {
+  // An object here would be read by the database as a query operator
+  if (typeof req.body.editToken !== "string") return res.sendStatus(404);
   const event = await Event.findOne({
     id: req.params.eventID,
     editToken: req.body.editToken,
@@ -156,6 +158,7 @@ router.post("/verifytoken/event/:eventID", async (req, res) => {
 });
 
 router.post("/verifytoken/group/:eventGroupID", async (req, res) => {
+  if (typeof req.body.editToken !== "string") return res.sendStatus(404);
   const group = await EventGroup.findOne({
     id: req.params.eventGroupID,
     editToken: req.body.editToken,
