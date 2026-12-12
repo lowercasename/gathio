@@ -441,8 +441,9 @@ export async function sendDirectMessage(
   apObject.attributedTo = `https://${domain}/${eventID}`;
   apObject.to = actorId;
   apObject.id = `https://${domain}/${eventID}/m/${guidObject}`;
-  // Sanitize after decoding, or percent-encoded markup would slip through
-  apObject.content = sanitizeHTML(decodeURI(apObject.content as string));
+  // The content can be an event stored before descriptions were sanitised,
+  // or carry a mention link to an actor id supplied by a remote server.
+  apObject.content = sanitizeHTML(apObject.content as string);
 
   const createMessage = {
     "@context": activityContext,

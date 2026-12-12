@@ -6,8 +6,8 @@ import serialize from "serialize-javascript";
 const purify = DOMPurify(new JSDOM("").window);
 
 // Parses an HTML fragment and keeps only DOMPurify's allowlisted markup.
-// Every HTML string that leaves the server outside a Handlebars template
-// (emails, ActivityPub content) must pass through this.
+// For HTML that users write or that we can't vouch for: rendered markdown
+// and outgoing direct messages. Plain text goes through escapeHTML instead.
 export const sanitizeHTML = (html: string): string => purify.sanitize(html);
 
 // Encodes plain text (names, locations) for use inside HTML we assemble by

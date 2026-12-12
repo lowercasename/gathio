@@ -32,7 +32,7 @@
         <p><i class="fas fa-exclamation-triangle"></i> {{t "views.partials.fixerrors" }}</p>
         <ul>
           <template x-for="error in errors">
-            <li x-html="error.message"></li>
+            <li x-text="error.message"></li>
           </template>
         </ul>
       </div>
