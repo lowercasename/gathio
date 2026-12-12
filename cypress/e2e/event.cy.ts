@@ -1,5 +1,5 @@
 import eventData from "../fixtures/eventData.json";
-import crypto from "crypto";
+import { sha256Hex } from "../support/sha256";
 
 const toDatetimeLocalUTC = (date: Date) => date.toISOString().slice(0, 16);
 
@@ -186,7 +186,7 @@ describe("Events", () => {
     cy.request({
       url: `/.well-known/webfinger?resource=acct:${
         this.eventID
-      }@${Cypress.env("CYPRESS_DOMAIN")}`,
+      }@${new URL(Cypress.config("baseUrl") as string).host}`,
       headers: {
         Accept:
           'application/ld+json; profile="https://www.w3.org/ns/activitystreams"',
@@ -418,12 +418,15 @@ describe("Events", () => {
           "contain.text",
           "Test Attendee (2 people)",
         );
-        const removalPasswordHash = crypto
-          .createHash("sha256")
-          .update(removalPassword)
-          .digest("hex");
-        const unattendLink = `/event/${this.eventID}/unattend/${removalPasswordHash}`;
-        cy.visit(unattendLink);
+        cy.window()
+          .then((win) => sha256Hex(win, String(removalPassword)))
+          .then((removalPasswordHash) => {
+            // Open the link as from an email, in a browser with no stored
+            // removal password. With one, the event page reloads itself onto
+            // the attendee's own link and drops the confirmation message.
+            cy.clearAllLocalStorage();
+            cy.visit(`/event/${this.eventID}/unattend/${removalPasswordHash}`);
+          });
         cy.get("#event__message").should(
           "contain.text",
           "You have been removed from this event.",
