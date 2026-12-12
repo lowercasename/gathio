@@ -321,13 +321,22 @@ export const validateEventData = (
     });
   }
   if (validatedData.eventGroupBoolean) {
-    if (!validatedData.eventGroupID) {
+    // These go into a database query. A request can send an object instead
+    // of a string, which the database would read as a query operator such as
+    // { $ne: "" } and match a group without knowing its token.
+    if (
+      !validatedData.eventGroupID ||
+      typeof validatedData.eventGroupID !== "string"
+    ) {
       errors.push({
         message: i18next.t("util.validation.eventdata.eventgroupboolean"),
         field: "eventGroupID",
       });
     }
-    if (!validatedData.eventGroupEditToken) {
+    if (
+      !validatedData.eventGroupEditToken ||
+      typeof validatedData.eventGroupEditToken !== "string"
+    ) {
       errors.push({
         message: i18next.t("util.validation.eventdata.eventgroupedittoken"),
         field: "eventGroupEditToken",

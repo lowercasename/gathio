@@ -73,6 +73,21 @@ test("an ended event fails validation on creation but passes on edit", () => {
   );
 });
 
+test("an event group's ID and edit token must be strings", () => {
+  const inGroup = {
+    eventGroupCheckbox: "true",
+    eventGroupID: "group",
+    eventGroupEditToken: "token",
+  };
+  assert.deepEqual(validateEventData(eventData(inGroup)).errors ?? [], []);
+  for (const field of ["eventGroupID", "eventGroupEditToken"]) {
+    const { errors } = validateEventData(
+      eventData({ ...inGroup, [field]: { $ne: "" } }),
+    );
+    assert.ok(errors?.some((error) => error.field === field));
+  }
+});
+
 test("the comments-after-end checkbox is parsed into a boolean", () => {
   assert.equal(
     validateEventData(eventData({ commentsAfterEndCheckbox: "true" })).data
