@@ -504,7 +504,8 @@ router.get("/:eventID", async (req: Request, res: Response) => {
           const isPending = approveRegistrations && !a.approved;
 
           return {
-            id,
+            // Only the host's approve and remove buttons use the attendee _id
+            id: editingEnabled ? id : "",
             name: displayName,
             avatarLetter: a.name.charAt(0).toUpperCase(),
             avatarColor: stringToColor(a.name),

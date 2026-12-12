@@ -543,67 +543,12 @@ router.post("/attendee/provision", async (req, res) => {
   return res.json({ removalPassword, freeSpots });
 });
 
-// this is a one-click unattend that requires a secret URL that only the person who RSVPed over
-// activitypub knows
-router.get("/oneclickunattendevent/:eventID/:attendeeID", async (req, res) => {
-  // Mastodon and Pleroma will "click" links that sent to its users, presumably as a prefetch?
-  // Anyway, this ignores the automated clicks that are done without the user's knowledge
-  if (
-    req.headers["user-agent"] &&
-    (req.headers["user-agent"].toLowerCase().includes("mastodon") ||
-      req.headers["user-agent"].toLowerCase().includes("pleroma"))
-  ) {
-    return res.sendStatus(200);
-  }
-
-  try {
-    const event = await Event.findOneAndUpdate(
-      { id: req.params.eventID },
-      { $pull: { attendees: { _id: req.params.attendeeID } } },
-    );
-
-    if (!event) {
-      return res.sendStatus(404);
-    }
-    addToLog(
-      "oneClickUnattend",
-      "success",
-      "Attendee removed via one click unattend " + req.params.eventID,
-    );
-    // currently this is never called because we don't have the email address
-    if (req.body.attendeeEmail) {
-      try {
-        await req.emailService.sendEmailFromTemplate({
-          to: req.body.attendeeEmail,
-          subject: i18next.t("routes.removeeventattendeesubject"),
-          templateName: "removeEventAttendee",
-          templateData: {
-            eventName: event.name,
-          },
-        });
-      } catch (e) {
-        console.error(
-          "error sending removeEventAttendeeHtml email",
-          e.toString(),
-        );
-        res.status(500).end();
-      }
-    }
-    res.writeHead(302, {
-      Location: "/" + req.params.eventID,
-    });
-    res.end();
-  } catch (err) {
-    res.send("Database error, please try again :(");
-    addToLog(
-      "removeEventAttendee",
-      "error",
-      "Attempt to remove attendee by admin from event " +
-        req.params.eventID +
-        " failed with error: " +
-        err,
-    );
-  }
+// One-click unattend links sent to fediverse attendees used to be keyed on the
+// attendee's database id, which is not a secret. They now use
+// /event/:eventID/unattend/:removalPasswordHash; the old links no longer
+// remove anyone and just lead to the event page.
+router.get("/oneclickunattendevent/:eventID/:attendeeID", (req, res) => {
+  res.redirect("/" + encodeURIComponent(req.params.eventID));
 });
 
 /*

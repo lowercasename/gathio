@@ -828,18 +828,38 @@ router.delete(
   },
 );
 
-// Used to one-click unattend an event from an email.
+// The one-click unattend and answer links are keyed on a hash of the
+// attendee's removal password, which only that attendee has been sent. An
+// attendee without a removal password can't be matched this way.
+const findAttendeeByRemovalPasswordHash = (
+  event: IEvent,
+  removalPasswordHash: string,
+) =>
+  event.attendees?.find(
+    (a) =>
+      a.removalPassword &&
+      hashString(a.removalPassword) === removalPasswordHash &&
+      a.status === "attending",
+  );
+
+// Used to one-click unattend an event from an email or a fediverse DM.
 router.get(
   "/event/:eventID/unattend/:removalPasswordHash",
   async (req: Request, res: Response) => {
-    // Find the attendee by the unattendPasswordHash
+    // Mastodon and Pleroma fetch links sent to their users to build previews.
+    // Ignore those automated requests, or the link would remove the attendee
+    // before they ever see it.
+    const userAgent = req.headers["user-agent"]?.toLowerCase() ?? "";
+    if (userAgent.includes("mastodon") || userAgent.includes("pleroma")) {
+      return res.sendStatus(200);
+    }
     const event = await Event.findOne({ id: req.params.eventID });
     if (!event) {
       return res.redirect("/404");
     }
-    const attendee = event.attendees?.find(
-      (o) =>
-        hashString(o.removalPassword || "") === req.params.removalPasswordHash,
+    const attendee = findAttendeeByRemovalPasswordHash(
+      event,
+      req.params.removalPasswordHash,
     );
     if (!attendee) {
       return res.redirect(`/${req.params.eventID}`);
@@ -1059,15 +1079,16 @@ router.patch(
           });
         } else if (attendee.id && attendee.id.startsWith("https://")) {
           // Fediverse attendee - send DM
-          const fullAttendee = event.attendees?.find(
-            (a) => a._id?.toString() === req.params.attendeeID,
-          );
-          const unattendLink = `https://${res.locals.config?.general.domain}/oneclickunattendevent/${req.params.eventID}/${fullAttendee?._id}`;
+          // Attendees who RSVPed before removal passwords were issued to
+          // fediverse attendees have no unattend link.
+          const unattendSentence = attendee.removalPassword
+            ? ` To remove yourself from the RSVP list, click <a href="https://${res.locals.config?.general.domain}/event/${req.params.eventID}/unattend/${hashString(attendee.removalPassword)}">here</a>.`
+            : "";
           const jsonObject = {
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `Approved for ${event.name}`,
             type: "Note",
-            content: `${mentionHTML(attendee.id, attendee.name)} You've been approved to attend ${escapeHTML(event.name)}! You can view the event here: <a href="https://${res.locals.config?.general.domain}/${req.params.eventID}">https://${res.locals.config?.general.domain}/${req.params.eventID}</a>. To remove yourself from the RSVP list, click <a href="${unattendLink}">here</a>.`,
+            content: `${mentionHTML(attendee.id, attendee.name)} You've been approved to attend ${escapeHTML(event.name)}! You can view the event here: <a href="https://${res.locals.config?.general.domain}/${req.params.eventID}">https://${res.locals.config?.general.domain}/${req.params.eventID}</a>.${unattendSentence}`,
             tag: [
               {
                 type: "Mention",
@@ -1158,17 +1179,6 @@ router.delete(
 // DM sent to fediverse attendees, who can't answer at RSVP time. The URL is
 // keyed on a hash of the attendee's removal password (like the one-click
 // unattend link) so only that attendee can answer.
-const findAttendeeByRemovalPasswordHash = (
-  event: IEvent,
-  removalPasswordHash: string,
-) =>
-  event.attendees?.find(
-    (a) =>
-      a.removalPassword &&
-      hashString(a.removalPassword) === removalPasswordHash &&
-      a.status === "attending",
-  );
-
 router.get(
   "/event/:eventID/answers/:removalPasswordHash",
   async (req: Request, res: Response) => {

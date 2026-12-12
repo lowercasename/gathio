@@ -405,8 +405,10 @@ describe("Events", () => {
     cy.get("#attendeeNumber").focus();
     cy.get("#attendeeNumber").clear();
     cy.get("#attendeeNumber").type("2");
+    // The field is filled by a request made when the modal opens
     cy.get("#removalPassword")
       .invoke("val")
+      .should("not.be.empty")
       .then((removalPassword) => {
         cy.wrap(removalPassword).as("removalPassword");
         cy.log(this.removalPassword);
@@ -429,6 +431,34 @@ describe("Events", () => {
         cy.get("#attendees-alert").should("contain.text", "10 spots remaining");
         cy.get("#eventAttendees").should("contain.text", "No attendees yet!");
       });
+  });
+
+  it("does not remove an attendee through a link keyed on their database id", function () {
+    cy.get("button#attendEvent").click();
+    cy.get("#attendModal").should("be.visible");
+    cy.get("#attendModal").should("have.focus");
+    cy.get("#attendeeName").type("Test Attendee");
+    cy.get("form#attendEventForm").submit();
+    cy.get(".attendeesList").should("contain.text", "Test Attendee");
+
+    // The host's page carries the attendee id for the approve/remove buttons
+    cy.get('[data-attendee-name="Test Attendee"]')
+      .invoke("attr", "data-attendee-id")
+      .should("match", /^[0-9a-f]{24}$/)
+      .then((attendeeID) => {
+        cy.request(`/oneclickunattendevent/${this.eventID}/${attendeeID}`);
+      });
+
+    // Other visitors don't get the id, and the attendee is still there.
+    // Forget the stored edit token first, or the page reloads as the host.
+    cy.clearAllLocalStorage();
+    cy.visit(`/${this.eventID}`);
+    cy.get('[data-attendee-name="Test Attendee"]').should(
+      "have.attr",
+      "data-attendee-id",
+      "",
+    );
+    cy.get(".attendeesList").should("contain.text", "Test Attendee");
   });
   describe("Query string editing tokens", function () {
     it("given a valid editing token is in the URL, should add it to localStorage", function () {

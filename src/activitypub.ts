@@ -13,7 +13,7 @@ const siteName = config.general.site_name;
 const isFederated = config.general.is_federated;
 import Event, { type IFollower } from "./models/Event.js";
 import { notifyHostOfNewAttendee } from "./lib/email.js";
-import { generateEditToken } from "./util/generator.js";
+import { generateEditToken, hashString } from "./util/generator.js";
 import { markdownToSanitizedHTML } from "./util/markdown.js";
 import { escapeHTML, safeUrl, sanitizeHTML } from "./util/sanitize.js";
 import { mentionHTML } from "./lib/activitypub/templates.js";
@@ -689,7 +689,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
         id: actor,
         number: 1,
         approved: !requiresApproval,
-        // Used (hashed) to authenticate the custom questions answer link
+        // Used (hashed) to authenticate the unattend and answer links
         removalPassword: generateEditToken(),
       };
       event.attendees?.push(
@@ -726,7 +726,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `RSVP to ${event.name}`,
             type: "Note",
-            content: `${mentionHTML(newAttendee.id, newAttendee.name)} Thanks for RSVPing! You can remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}</a>`,
+            content: `${mentionHTML(newAttendee.id, newAttendee.name)} Thanks for RSVPing! You can remove yourself from the RSVP list by clicking here: <a href="https://${domain}/event/${event.id}/unattend/${hashString(newAttendee.removalPassword)}">https://${domain}/event/${event.id}/unattend/${hashString(newAttendee.removalPassword)}</a>`,
             tag: [
               {
                 type: "Mention",
