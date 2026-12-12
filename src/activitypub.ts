@@ -14,6 +14,9 @@ const isFederated = config.general.is_federated;
 import Event, { type IFollower } from "./models/Event.js";
 import { notifyHostOfNewAttendee } from "./lib/email.js";
 import { generateEditToken } from "./util/generator.js";
+import { markdownToSanitizedHTML } from "./util/markdown.js";
+import { escapeHTML, safeUrl, sanitizeHTML } from "./util/sanitize.js";
+import { mentionHTML } from "./lib/activitypub/templates.js";
 import {
   handlePollResponse,
   activityPubContentType,
@@ -81,7 +84,7 @@ export function createActivityPubActor(
     },
   };
   if (location) {
-    actor.summary += `<p>Location: ${location}.</p>`;
+    actor.summary += `<p>Location: ${escapeHTML(location)}.</p>`;
   }
   if (startUTC && timezone) {
     const displayStart = moment
@@ -124,7 +127,7 @@ export function createActivityPubEvent(
     type: "Event",
     startTime: moment.tz(startUTC, timezone).format(),
     endTime: moment.tz(endUTC, timezone).format(),
-    content: description,
+    content: markdownToSanitizedHTML(description),
     location: location,
   };
   return JSON.stringify(eventObject);
@@ -161,7 +164,7 @@ export function updateActivityPubEvent(
     type: "Event",
     startTime: moment.tz(startUTC, timezone).format(),
     endTime: moment.tz(endUTC, timezone).format(),
-    content: description,
+    content: markdownToSanitizedHTML(description),
     location: location,
   };
   return JSON.stringify(eventObject);
@@ -181,7 +184,7 @@ export function updateActivityPubActor(
   actor.summary = `<p>${description}</p>`;
   actor.name = name;
   if (location) {
-    actor.summary += `<p>Location: ${location}.</p>`;
+    actor.summary += `<p>Location: ${escapeHTML(location)}.</p>`;
   }
   if (startUTC && timezone) {
     const displayStart = moment
@@ -438,7 +441,9 @@ export async function sendDirectMessage(
   apObject.attributedTo = `https://${domain}/${eventID}`;
   apObject.to = actorId;
   apObject.id = `https://${domain}/${eventID}/m/${guidObject}`;
-  apObject.content = decodeURI(apObject.content as string);
+  // The content can be an event stored before descriptions were sanitised,
+  // or carry a mention link to an actor id supplied by a remote server.
+  apObject.content = sanitizeHTML(apObject.content as string);
 
   const createMessage = {
     "@context": activityContext,
@@ -582,7 +587,7 @@ async function _handleFollow(req: Request, res: Response) {
       "@context": "https://www.w3.org/ns/activitystreams",
       name: `RSVP to ${event.name}`,
       type: "Question",
-      content: `<span class="h-card"><a href="${req.body.actor}" class="u-url mention">@<span>${name}</span></a></span> Will you attend ${event.name}?`,
+      content: `${mentionHTML(req.body.actor, name)} Will you attend ${escapeHTML(event.name)}?`,
       oneOf: [
         {
           type: "Note",
@@ -706,7 +711,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `RSVP to ${event.name}`,
             type: "Note",
-            content: `<span class="h-card"><a href="${newAttendee.id}" class="u-url mention">@<span>${newAttendee.name}</span></a></span> Thanks for RSVPing to ${event.name}! Your attendance is pending approval from the host. You'll receive a message here once you've been approved.`,
+            content: `${mentionHTML(newAttendee.id, newAttendee.name)} Thanks for RSVPing to ${escapeHTML(event.name)}! Your attendance is pending approval from the host. You'll receive a message here once you've been approved.`,
             tag: [
               {
                 type: "Mention",
@@ -721,7 +726,7 @@ async function _handleAcceptEvent(req: Request, res: Response) {
             "@context": "https://www.w3.org/ns/activitystreams",
             name: `RSVP to ${event.name}`,
             type: "Note",
-            content: `<span class="h-card"><a href="${newAttendee.id}" class="u-url mention">@<span>${newAttendee.name}</span></a></span> Thanks for RSVPing! You can remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}</a>`,
+            content: `${mentionHTML(newAttendee.id, newAttendee.name)} Thanks for RSVPing! You can remove yourself from the RSVP list by clicking here: <a href="https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}">https://${domain}/oneclickunattendevent/${event.id}/${fullAttendee?._id}</a>`,
             tag: [
               {
                 type: "Mention",
@@ -919,7 +924,8 @@ async function _handleCreateNoteComment(req: Request, res: Response) {
     const newComment = {
       id: commentID,
       actorId: req.body.actor,
-      activityId: req.body.object.id,
+      // Rendered as a link on the event page, so only keep http(s) URLs
+      activityId: safeUrl(req.body.object.id),
       author: name,
       content,
       timestamp: moment().toDate(),
@@ -969,7 +975,10 @@ async function _handleCreateNoteComment(req: Request, res: Response) {
           " failed with error: " +
           err,
       );
-      return res.status(500).send(`Database error, please try again :(${err}`);
+      return res
+        .status(500)
+        .type("text")
+        .send(`Database error, please try again :(${err}`);
     }
   } catch (err) {
     addToLog(

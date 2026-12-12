@@ -1,5 +1,5 @@
 <main class="page">
-  <h2 class="mb-3 pb-2 text-center border-bottom">{{{t "views.home.about" }}}</h2>
+  <h2 class="mb-3 pb-2 text-center border-bottom">{{t "views.home.about" }}</h2>
 
   {{#if instanceDescription}}
   <div class="instance-description mb-4">
@@ -33,22 +33,22 @@
 
   <h3>{{t "views.home.conftitle" }}</h3>
 
-  <p>{{{t "views.home.flagshipsetting" }}}</p>
+  <p>{{tHtml "views.home.flagshipsetting" }}</p>
 
   <p>{{t "views.home.onpre" }}</p>
 
   <h3>{{t "views.home.fedtitle" }}</h3>
 
-  <p>{{{t "views.home.selfhost" }}}</p>
+  <p>{{tHtml "views.home.selfhost" }}</p>
 
   <h3>{{t "views.home.opensource" }}</h3>
 
-  <p>{{{t "views.home.osdesc" }}}</p>
+  <p>{{tHtml "views.home.osdesc" }}</p>
 
   {{#if showKofi}}
   <div class="card border-success mt-5 mb-3 mx-auto" style="min-width:300px;max-width:50%;">
     <div class="card-body">
-      <p>{{{t "views.home.sponsor" }}}</p>
+      <p>{{tHtml "views.home.sponsor" }}</p>
     </div>
   </div>
   {{/if}}

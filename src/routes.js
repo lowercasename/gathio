@@ -8,6 +8,7 @@ import {
 } from "./lib/config.js";
 import { getConfigMiddleware } from "./lib/middleware.js";
 import { addToLog } from "./helpers.js";
+import { escapeHTML } from "./util/sanitize.js";
 import moment from "moment-timezone";
 import crypto from "crypto";
 import niceware from "niceware";
@@ -309,7 +310,9 @@ router.post("/deleteevent/:eventID/:editToken", async (req, res) => {
           console.log("Nothing to send!");
         }
       } catch (err) {
-        res.send("Sorry! Something went wrong (error deleting): " + err);
+        res
+          .type("text")
+          .send("Sorry! Something went wrong (error deleting): " + err);
         addToLog(
           "deleteEvent",
           "error",
@@ -331,7 +334,7 @@ router.post("/deleteevent/:eventID/:editToken", async (req, res) => {
       );
     }
   } catch (err) {
-    res.send("Sorry! Something went wrong: " + err);
+    res.type("text").send("Sorry! Something went wrong: " + err);
     addToLog(
       "deleteEvent",
       "error",
@@ -419,7 +422,9 @@ router.post("/deleteeventgroup/:eventGroupID/:editToken", async (req, res) => {
           });
           res.end();
         } catch (err) {
-          res.send("Sorry! Something went wrong (error deleting): " + err);
+          res
+            .type("text")
+            .send("Sorry! Something went wrong (error deleting): " + err);
           addToLog(
             "deleteEventGroup",
             "error",
@@ -430,7 +435,9 @@ router.post("/deleteeventgroup/:eventGroupID/:editToken", async (req, res) => {
           );
         }
       } catch (err) {
-        res.send("Sorry! Something went wrong (error deleting): " + err);
+        res
+          .type("text")
+          .send("Sorry! Something went wrong (error deleting): " + err);
         addToLog(
           "deleteEventGroup",
           "error",
@@ -452,7 +459,7 @@ router.post("/deleteeventgroup/:eventGroupID/:editToken", async (req, res) => {
       );
     }
   } catch (err) {
-    res.send("Sorry! Something went wrong: " + err);
+    res.type("text").send("Sorry! Something went wrong: " + err);
     addToLog(
       "deleteEventGroup",
       "error",
@@ -706,7 +713,7 @@ router.post("/post/comment/:eventID", (req, res) => {
     },
     async function (err, event) {
       if (err) {
-        res.send("Database error, please try again :(" + err);
+        res.type("text").send("Database error, please try again :(" + err);
         addToLog(
           "addEventComment",
           "error",
@@ -742,7 +749,7 @@ router.post("/post/comment/:eventID", (req, res) => {
           name: `Comment on ${event.name}`,
           type: "Note",
           cc: "https://www.w3.org/ns/activitystreams#Public",
-          content: `<p>${req.body.commentAuthor} commented: ${req.body.commentContent}.</p><p><a href="https://${domain}/${req.params.eventID}/">See the full conversation here.</a></p>`,
+          content: `<p>${escapeHTML(req.body.commentAuthor)} commented: ${escapeHTML(req.body.commentContent)}.</p><p><a href="https://${domain}/${req.params.eventID}/">See the full conversation here.</a></p>`,
         };
         broadcastCreateMessage(jsonObject, event.followers, req.params.eventID);
         if (!event) {
@@ -784,7 +791,7 @@ router.post("/post/comment/:eventID", (req, res) => {
         });
         res.end();
       } catch (err) {
-        res.send("Database error, please try again :(" + err);
+        res.type("text").send("Database error, please try again :(" + err);
         addToLog(
           "addEventComment",
           "error",
@@ -850,7 +857,7 @@ router.post("/post/reply/:eventID/:commentID", (req, res) => {
           name: `Comment on ${event.name}`,
           type: "Note",
           cc: "https://www.w3.org/ns/activitystreams#Public",
-          content: `<p>${req.body.replyAuthor} commented: ${req.body.replyContent}</p><p><a href="https://${domain}/${req.params.eventID}/">See the full conversation here.</a></p>`,
+          content: `<p>${escapeHTML(req.body.replyAuthor)} commented: ${escapeHTML(req.body.replyContent)}</p><p><a href="https://${domain}/${req.params.eventID}/">See the full conversation here.</a></p>`,
         };
         broadcastCreateMessage(jsonObject, event.followers, req.params.eventID);
         // NB: don't declare a new `event` in this block - the shadowing
@@ -934,7 +941,9 @@ router.post(
           });
           res.end();
         } catch (err) {
-          res.send("Sorry! Something went wrong (error deleting): " + err);
+          res
+            .type("text")
+            .send("Sorry! Something went wrong (error deleting): " + err);
           addToLog(
             "deleteComment",
             "error",
@@ -960,7 +969,7 @@ router.post(
         );
       }
     } catch (err) {
-      res.send("Sorry! Something went wrong: " + err);
+      res.type("text").send("Sorry! Something went wrong: " + err);
       addToLog(
         "deleteComment",
         "error",

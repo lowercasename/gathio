@@ -90,3 +90,12 @@ test("the comments-after-end checkbox is parsed into a boolean", () => {
     false,
   );
 });
+
+test("an event's timezone must be a known zone", () => {
+  for (const timezone of ["", "Not/AZone", "<b>UTC</b>"]) {
+    const { errors } = validateEventData(eventData({ timezone }));
+    assert.ok(errors?.some((error) => error.field === "timezone"));
+  }
+  const { errors } = validateEventData(eventData());
+  assert.ok(!errors?.some((error) => error.field === "timezone"));
+});
