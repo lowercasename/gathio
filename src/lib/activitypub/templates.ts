@@ -21,10 +21,10 @@ export const customQuestionsPromptResponse = ({
 export const successfulRSVPResponse = ({
   event,
   newAttendee,
-  fullAttendee,
+  removalPasswordHash,
 }: {
   event: IEvent;
   newAttendee: { id?: string; name: string };
-  fullAttendee: { _id: string };
+  removalPasswordHash: string;
 }) =>
-  `${mentionHTML(newAttendee.id, newAttendee.name)} Thanks for RSVPing! You can remove yourself from the RSVP list by clicking <a href="https://${config.general.domain}/oneclickunattendevent/${event.id}/${fullAttendee._id}">here</a>.`;
+  `${mentionHTML(newAttendee.id, newAttendee.name)} Thanks for RSVPing! You can remove yourself from the RSVP list by clicking <a href="https://${config.general.domain}/event/${event.id}/unattend/${removalPasswordHash}">here</a>.`;

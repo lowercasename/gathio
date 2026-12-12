@@ -430,6 +430,32 @@ describe("Events", () => {
         cy.get("#eventAttendees").should("contain.text", "No attendees yet!");
       });
   });
+
+  it("does not remove an attendee through a link keyed on their database id", function () {
+    cy.get("button#attendEvent").click();
+    cy.get("#attendModal").should("be.visible");
+    cy.get("#attendModal").should("have.focus");
+    cy.get("#attendeeName").type("Test Attendee");
+    cy.get("form#attendEventForm").submit();
+    cy.get(".attendeesList").should("contain.text", "Test Attendee");
+
+    // The host's page carries the attendee id for the approve/remove buttons
+    cy.get('[data-attendee-name="Test Attendee"]')
+      .invoke("attr", "data-attendee-id")
+      .should("match", /^[0-9a-f]{24}$/)
+      .then((attendeeID) => {
+        cy.request(`/oneclickunattendevent/${this.eventID}/${attendeeID}`);
+      });
+
+    // Other visitors don't get the id, and the attendee is still there
+    cy.visit(`/${this.eventID}`);
+    cy.get('[data-attendee-name="Test Attendee"]').should(
+      "have.attr",
+      "data-attendee-id",
+      "",
+    );
+    cy.get(".attendeesList").should("contain.text", "Test Attendee");
+  });
   describe("Query string editing tokens", function () {
     it("given a valid editing token is in the URL, should add it to localStorage", function () {
       cy.visit(`/${this.eventID}?${this.editToken}`).then(() => {

@@ -247,6 +247,7 @@ export const handlePollResponse = async (req: Request, res: Response) => {
       const attendeeName =
         apActor.preferredUsername || apActor.name || attributedTo;
       const requiresApproval = !!event.approveRegistrations;
+      const removalPassword = generateEditToken();
       const newAttendee: Pick<
         IAttendee,
         | "name"
@@ -263,8 +264,8 @@ export const handlePollResponse = async (req: Request, res: Response) => {
         number: 1,
         visibility,
         approved: !requiresApproval,
-        // Used (hashed) to authenticate the custom questions answer link
-        removalPassword: generateEditToken(),
+        // Used (hashed) to authenticate the unattend and answer links
+        removalPassword,
       };
       const updatedEvent = await Event.findOneAndUpdate(
         { id: eventID },
@@ -303,7 +304,7 @@ export const handlePollResponse = async (req: Request, res: Response) => {
           content: successfulRSVPResponse({
             event,
             newAttendee,
-            fullAttendee,
+            removalPasswordHash: hashString(removalPassword),
           }),
           tag: [
             {
